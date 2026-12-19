@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14213d">
+<meta name="color-scheme" content="light">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Registro">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="robots" content="noindex, nofollow">
+<!-- Sem scripts de terceiros: o token do GitHub fica só no aparelho (localStorage) e só vai para api.github.com -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://api.github.com; img-src 'self' data:">
+<title>Surf-AI · Registrar observação</title>
+<style>
+  :root { --bg:#f4f1ea; --paper:#fffdf8; --ink:#14213d; --muted:#5c6577; --line:#ddd6c8; --sea:#0d5c75; --ok:#1f7a4d; --err:#b23a3a;
+    font-family:"Inter","Segoe UI",system-ui,-apple-system,sans-serif; }
+  * { box-sizing:border-box; }
+  html { -webkit-tap-highlight-color:transparent; -webkit-text-size-adjust:100%; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-size:16px; }
+  header { background:var(--ink); color:#f4f1ea; padding:calc(14px + env(safe-area-inset-top,0px)) 18px 12px; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  header h1 { margin:0; font-size:18px; }
+  header a { color:#7fd1e6; font-size:14px; text-decoration:none; }
+  main { max-width:560px; margin:0 auto; padding:14px 14px calc(110px + env(safe-area-inset-bottom,0px)); }
+  .card { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px; margin-bottom:12px; }
+  label.t { display:block; font-weight:600; font-size:14px; margin:0 0 6px; }
+  .hint { color:var(--muted); font-size:13px; margin:4px 0 0; line-height:1.4; }
+  .row { display:flex; gap:10px; }
+  .row > div { flex:1; min-width:0; }
+  input, select, textarea { width:100%; font:inherit; font-size:16px; padding:10px 12px; min-height:44px; border:1px solid var(--line); border-radius:10px; background:#fff; color:var(--ink); }
+  textarea { min-height:70px; resize:vertical; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .chips button { border:1px solid var(--line); background:#fff; color:var(--ink); padding:8px 12px; min-height:44px; border-radius:999px; font:inherit; font-size:15px; cursor:pointer; touch-action:manipulation; }
+  .chips button.on { background:var(--sea); border-color:var(--sea); color:#fff; }
+  .field { margin-bottom:16px; }
+  .field:last-child { margin-bottom:0; }
+  .bar { position:fixed; left:0; right:0; bottom:0; background:var(--paper); border-top:1px solid var(--line); padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px)); }
+  .bar div { max-width:560px; margin:0 auto; display:flex; gap:8px; }
+  .primary { flex:1; background:var(--sea); color:#fff; border:0; border-radius:12px; min-height:52px; font:inherit; font-weight:600; font-size:17px; cursor:pointer; }
+  .primary:disabled { opacity:.5; }
+  .ghost { background:transparent; border:1px solid var(--line); border-radius:12px; min-height:44px; padding:0 14px; font:inherit; font-size:15px; color:var(--ink); cursor:pointer; }
+  .msg { border-radius:10px; padding:10px 12px; margin-bottom:12px; font-size:14px; line-height:1.4; display:none; }
+  .msg.ok { display:block; background:#e5f3ea; border:1px solid #b6dcc3; }
+  .msg.err { display:block; background:#fbe9e9; border:1px solid #efc0c0; }
+  .msg.info { display:block; background:#fff4dc; border:1px solid #f0d48a; }
+  ul.sent { list-style:none; margin:0; padding:0; font-size:14px; }
+  ul.sent li { padding:6px 0; border-bottom:1px solid var(--line); }
+  ul.sent li:last-child { border-bottom:0; }
+  .pend { color:var(--err); font-weight:600; }
+  :focus-visible { outline:3px solid #1d8aa8; outline-offset:2px; }
+  #setup[hidden], #form[hidden] { display:none; }
+</style>
+</head>
+<body>
+<header><h1>Registrar observação</h1><a href="./">Painel</a></header>
+<main>
+  <div id="msg" class="msg"></div>
+
+  <section id="setup" class="card" hidden>
+    <label class="t" for="token">Token do GitHub (só na primeira vez)</label>
+    <input id="token" type="password" autocomplete="off" placeholder="github_pat_...">
+    <p class="hint">Token fine-grained com acesso só ao repositório <b>surf-ai</b> e permissão <b>Contents: Read and write</b>. Ele fica guardado só neste aparelho e é enviado só para o GitHub.</p>
+    <div style="margin-top:12px"><button class="primary" id="saveToken" type="button" style="width:100%">Salvar e testar</button></div>
+  </section>
+
+  <form id="form" hidden autocomplete="off">
+    <div class="card">
+      <div class="field">
+        <label class="t" for="pico">Pico</label>
+        <select id="pico" required></select>
+      </div>
+      <div class="row field">
+        <div><label class="t" for="data">Data</label><input id="data" type="date" required></div>
+        <div><label class="t" for="hora">Hora que viu</label><input id="hora" type="time" required></div>
+      </div>
+      <div class="field"><label class="t">Como viu</label><div class="chips" data-k="como_viu"></div></div>
+    </div>
+
+    <div class="card">
+      <label class="t">Altura na arrebentação (m), pela frente da onda</label>
+      <div class="row field">
+        <div><input id="altura_min" type="number" inputmode="decimal" step="0.1" min="0" max="8" placeholder="mín. ex.: 0,8" aria-label="Altura mínima"></div>
+        <div><input id="altura_max" type="number" inputmode="decimal" step="0.1" min="0" max="8" placeholder="máx. ex.: 1,2" aria-label="Altura máxima"></div>
+      </div>
+      <div class="field"><label class="t">Qualidade</label><div class="chips" data-k="qualidade"></div>
+        <p class="hint">1 sem condição · 2 ruim · 3 surfável · 4 bom · 5 clássico</p></div>
+    </div>
+
+    <div class="card">
+      <div class="field"><label class="t">Direção do swell que entra</label><div class="chips" data-k="direcao_swell"></div></div>
+      <div class="field"><label class="t">Vento</label><div class="chips" data-k="vento_tipo"></div></div>
+      <div class="field"><label class="t">Força do vento</label><div class="chips" data-k="vento_forca"></div></div>
+      <div class="field"><label class="t">Maré</label><div class="chips" data-k="mare"></div></div>
+    </div>
+
+    <div class="card">
+      <div class="field"><label class="t" for="surfguru">Surfguru previa (opcional)</label>
+        <input id="surfguru" type="text" placeholder="ex.: 0,8-1,2">
+        <p class="hint">Só referência sua para comparar. Não entra como dado do produto.</p></div>
+      <div class="field"><label class="t" for="notas">Notas</label>
+        <textarea id="notas" placeholder="correnteza, crowd, fechando, série maior..."></textarea></div>
+      <p class="hint">Registre o que viu antes de olhar a previsão. Campo que não sabe: deixe em branco.</p>
+    </div>
+
+    <div class="card">
+      <label class="t">Enviados neste aparelho</label>
+      <ul class="sent" id="sent"></ul>
+      <p class="hint" style="margin-top:10px"><button class="ghost" type="button" id="forget">Trocar token</button></p>
+    </div>
+  </form>
+</main>
+<div class="bar" id="bar" hidden><div>
+  <button class="ghost" type="button" id="retry" hidden>Reenviar pendentes</button>
+  <button class="primary" type="submit" form="form" id="send">Enviar para o GitHub</button>
+</div></div>
+
+<script>
+const CFG = {"repo":"Rafael-mustgrow/surf-ai","dir":"data/observations/registros","columns":[["data","Data (dd/mm/aaaa)"],["hora","Hora local (hh:mm)"],["pico","Pico"],["como_viu","Como viu"],["altura_min","Altura mín. na arrebentação (m)"],["altura_max","Altura máx. na arrebentação (m)"],["direcao_swell","Direção do swell que entra"],["vento_tipo","Vento"],["vento_forca","Força do vento"],["mare","Maré"],["qualidade","Qualidade (1 a 5)"],["surfguru","Surfguru previa (m, ex.: 0,8-1,2)"],["notas","Notas"]],"options":{"como_viu":["na praia","dentro d'água","câmera"],"direcao_swell":["N","NE","E","SE","S","SO","O","NO","não sei"],"vento_tipo":["terral","lateral","maral","calmo"],"vento_forca":["sem vento","fraco","moderado","forte","muito forte"],"mare":["cheia","vazia","enchendo","vazando","não sei"],"qualidade":["1","2","3","4","5"]},"picos":[{"id":"canto-do-leme","nome":"Canto do Leme"},{"id":"copacabana-posto-5","nome":"Copacabana Posto 5"},{"id":"copacabana-posto-6","nome":"Copacabana Posto 6"},{"id":"diabo","nome":"Praia do Diabo"},{"id":"arpoador","nome":"Arpoador"},{"id":"ipanema-posto-8","nome":"Ipanema Posto 8"},{"id":"ipanema-posto-9","nome":"Ipanema Posto 9"},{"id":"leblon-posto-11","nome":"Leblon Posto 11"},{"id":"pontao-do-leblon","nome":"Pontão do Leblon"},{"id":"sao-conrado-canto-esquerdo","nome":"São Conrado canto esquerdo"},{"id":"sao-conrado-pepino","nome":"São Conrado canto direito (Pepino)"},{"id":"joatinga","nome":"Joatinga"},{"id":"barra-postinho","nome":"Postinho (Barra da Tijuca)"},{"id":"barra-posto-3","nome":"Barra da Tijuca Posto 3"},{"id":"barra-posto-5","nome":"Barra da Tijuca Posto 5"},{"id":"barra-posto-7","nome":"Barra da Tijuca Posto 7"},{"id":"barra-posto-8-alfabarra","nome":"Barra da Tijuca Posto 8 (Alfabarra)"},{"id":"reserva-quiosque-pesqueiro","nome":"Reserva (Quiosque Pesqueiro)"},{"id":"reserva-ilha-18","nome":"Reserva Ilha 18"},{"id":"reserva-ilha-7","nome":"Reserva Ilha 7"},{"id":"recreio-posto-9","nome":"Recreio Posto 9"},{"id":"recreio-posto-10","nome":"Recreio Posto 10"},{"id":"recreio-posto-11","nome":"Recreio Posto 11"},{"id":"canto-do-recreio","nome":"Canto do Recreio"},{"id":"macumba","nome":"Macumba"},{"id":"macumba-ccb","nome":"Macumba CCB"},{"id":"macumba-secreto","nome":"Macumba Secreto"},{"id":"prainha-canto-esquerdo","nome":"Prainha canto esquerdo"},{"id":"prainha-meio","nome":"Prainha meio"},{"id":"prainha-canto-direito","nome":"Prainha canto direito"},{"id":"grumari-canto-esquerdo","nome":"Grumari canto esquerdo"},{"id":"grumari-meio","nome":"Grumari meio"},{"id":"grumari-canto-direito","nome":"Grumari canto direito"}]};
+const LS_TOKEN = "surfai_obs_token", LS_LOG = "surfai_obs_log", LS_PEND = "surfai_obs_pending", LS_LAST = "surfai_obs_last_pico";
+const $ = id => document.getElementById(id);
+const state = {};
+
+function msg(kind, text) { const m = $("msg"); m.className = "msg " + kind; m.textContent = text; if (kind) m.scrollIntoView({block:"nearest"}); }
+const getJ = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const setJ = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+
+function nowLocal() {
+  const p = new Intl.DateTimeFormat("en-CA", {timeZone:"America/Sao_Paulo", year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit", hour12:false}).formatToParts(new Date());
+  const g = t => p.find(x => x.type === t).value;
+  return {date:`${g("year")}-${g("month")}-${g("day")}`, time:`${g("hour") === "24" ? "00" : g("hour")}:${g("minute")}`};
+}
+
+function buildChips() {
+  document.querySelectorAll(".chips").forEach(box => {
+    const k = box.dataset.k;
+    CFG.options[k].forEach(opt => {
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = opt; b.setAttribute("aria-pressed", "false");
+      b.onclick = () => {
+        const on = state[k] === opt;
+        state[k] = on ? "" : opt;
+        box.querySelectorAll("button").forEach(x => { const sel = x.textContent === state[k]; x.classList.toggle("on", sel); x.setAttribute("aria-pressed", String(sel)); });
+      };
+      box.appendChild(b);
+    });
+  });
+}
+
+function resetForm(keepPico) {
+  const n = nowLocal();
+  $("data").value = n.date; $("hora").value = n.time;
+  ["altura_min","altura_max","surfguru","notas"].forEach(id => $(id).value = "");
+  Object.keys(CFG.options).forEach(k => state[k] = "");
+  document.querySelectorAll(".chips button").forEach(b => { b.classList.remove("on"); b.setAttribute("aria-pressed","false"); });
+  if (!keepPico) $("pico").value = localStorage.getItem(LS_LAST) || "";
+}
+
+function csvCell(v) { v = v == null ? "" : String(v); return /[",\n;]/.test(v) ? `"${v.replace(/"/g,'""')}"` : v; }
+
+function collect() {
+  const pico = CFG.picos.find(p => p.id === $("pico").value);
+  if (!pico) throw new Error("Escolha o pico.");
+  if (!$("data").value || !$("hora").value) throw new Error("Preencha data e hora.");
+  const hmin = $("altura_min").value, hmax = $("altura_max").value;
+  if (hmin && hmax && Number(hmin) > Number(hmax)) throw new Error("A altura mínima está maior que a máxima.");
+  const [y,m,d] = $("data").value.split("-");
+  const row = {
+    data:`${d}/${m}/${y}`, hora:$("hora").value, pico:pico.nome, como_viu:state.como_viu,
+    altura_min:hmin, altura_max:hmax, direcao_swell:state.direcao_swell, vento_tipo:state.vento_tipo,
+    vento_forca:state.vento_forca, mare:state.mare, qualidade:state.qualidade,
+    surfguru:$("surfguru").value.trim(), notas:$("notas").value.trim(),
+  };
+  const csv = CFG.columns.map(c => csvCell(c[1])).join(",") + "\n" + CFG.columns.map(c => csvCell(row[c[0]])).join(",") + "\n";
+  const rnd = Math.random().toString(36).slice(2, 6);
+  const path = `${CFG.dir}/${y}-${m}-${d}_${$("hora").value.replace(":","")}_${pico.id}_${rnd}.csv`;
+  return {path, csv, label:`${row.data} ${row.hora} · ${pico.nome}${hmin||hmax ? ` · ${hmin||"?"}–${hmax||"?"} m` : ""}${row.qualidade ? ` · nota ${row.qualidade}` : ""}`, pico:pico.id};
+}
+
+function b64(s) { return btoa(String.fromCharCode(...new TextEncoder().encode(s))); }
+
+async function put(item) {
+  const r = await fetch(`https://api.github.com/repos/${CFG.repo}/contents/${item.path}`, {
+    method:"PUT",
+    headers:{"Authorization":`Bearer ${localStorage.getItem(LS_TOKEN)}`, "Accept":"application/vnd.github+json", "X-GitHub-Api-Version":"2022-11-28"},
+    body:JSON.stringify({message:`Observação: ${item.label}`, content:b64(item.csv), branch:"main"}),
+  });
+  if (r.status === 201 || r.status === 200) return;
+  if (r.status === 401) throw Object.assign(new Error("Token inválido ou vencido. Toque em \"Trocar token\"."), {fatal:true});
+  if (r.status === 403 || r.status === 404) throw Object.assign(new Error("O token não tem permissão de escrita no surf-ai (Contents: Read and write)."), {fatal:true});
+  if (r.status === 422) return; // arquivo com esse nome já existe: já foi enviado
+  throw new Error(`GitHub respondeu ${r.status}.`);
+}
+
+function renderLog() {
+  const pend = getJ(LS_PEND, []), log = getJ(LS_LOG, []);
+  const ul = $("sent"); ul.innerHTML = "";
+  pend.forEach(p => { const li = document.createElement("li"); li.innerHTML = `<span class="pend">pendente</span> · `; li.append(p.label); ul.append(li); });
+  log.slice(0, 15).forEach(l => { const li = document.createElement("li"); li.textContent = "✓ " + l.label; ul.append(li); });
+  if (!pend.length && !log.length) ul.innerHTML = "<li>Nenhum ainda.</li>";
+  $("retry").hidden = !pend.length;
+}
+
+async function flush() {
+  const pend = getJ(LS_PEND, []), still = [];
+  for (const it of pend) {
+    try { await put(it); const log = getJ(LS_LOG, []); log.unshift({label:it.label}); setJ(LS_LOG, log.slice(0, 50)); }
+    catch (e) { still.push(it); if (e.fatal) { setJ(LS_PEND, still.concat(pend.slice(pend.indexOf(it) + 1))); renderLog(); throw e; } }
+  }
+  setJ(LS_PEND, still); renderLog();
+  return {sent: pend.length - still.length, left: still.length};
+}
+
+async function onSubmit(ev) {
+  ev.preventDefault();
+  let item;
+  try { item = collect(); } catch (e) { msg("err", e.message); return; }
+  localStorage.setItem(LS_LAST, item.pico);
+  const pend = getJ(LS_PEND, []); pend.push(item); setJ(LS_PEND, pend);
+  $("send").disabled = true; msg("info", "Enviando...");
+  try {
+    const r = await flush();
+    if (r.left) msg("err", `Sem conexão com o GitHub. ${r.left} registro(s) guardado(s) aqui; toque em "Reenviar pendentes" depois.`);
+    else { msg("ok", `Enviado: ${item.label}`); resetForm(true); }
+  } catch (e) { msg("err", e.message + " O registro ficou guardado como pendente."); }
+  finally { $("send").disabled = false; }
+}
+
+function showForm() { $("setup").hidden = true; $("form").hidden = false; $("bar").hidden = false; resetForm(); renderLog(); }
+
+async function saveToken() {
+  const t = $("token").value.trim();
+  if (!t) { msg("err", "Cole o token."); return; }
+  msg("info", "Testando o token...");
+  const r = await fetch(`https://api.github.com/repos/${CFG.repo}`, {headers:{"Authorization":`Bearer ${t}`, "Accept":"application/vnd.github+json"}}).catch(() => null);
+  if (!r) { msg("err", "Sem conexão. Tente de novo."); return; }
+  if (r.status !== 200) { msg("err", `O token não abre o repositório ${CFG.repo} (resposta ${r.status}). Confira o acesso ao repositório surf-ai.`); return; }
+  const j = await r.json();
+  if (j.permissions && !j.permissions.push) { msg("err", "O token lê o repositório, mas não pode escrever. Dê a permissão Contents: Read and write."); return; }
+  localStorage.setItem(LS_TOKEN, t); $("token").value = "";
+  msg("ok", "Token salvo neste aparelho."); showForm();
+}
+
+function init() {
+  const sel = $("pico");
+  sel.append(new Option("Escolha o pico...", ""));
+  CFG.picos.forEach(p => sel.append(new Option(p.nome, p.id)));
+  buildChips();
+  $("form").addEventListener("submit", onSubmit);
+  $("saveToken").onclick = saveToken;
+  $("retry").onclick = async () => { msg("info", "Reenviando..."); try { const r = await flush(); msg(r.left ? "err" : "ok", r.left ? `${r.left} ainda pendente(s).` : `${r.sent} enviado(s).`); } catch (e) { msg("err", e.message); } };
+  $("forget").onclick = () => { if (confirm("Apagar o token deste aparelho?")) { localStorage.removeItem(LS_TOKEN); location.reload(); } };
+  if (localStorage.getItem(LS_TOKEN)) { showForm(); if (getJ(LS_PEND, []).length) $("retry").click(); }
+  else { $("setup").hidden = false; }
+}
+init();
+</script>
+</body>
+</html>
